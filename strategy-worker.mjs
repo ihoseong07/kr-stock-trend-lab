@@ -16,16 +16,13 @@ async function scan() {
   const stocks = lists.flat(), checked = [];
   const korea = new Date(Date.now()+9*3600000).toISOString();
   const today = korea.slice(0,10).replaceAll('-','');
-  const time = korea.slice(11,16);
-  const weekday = new Date(korea).getUTCDay();
-  const intraday = weekday>=1 && weekday<=5 && time>='09:00' && time<'15:30'
-    && stocks.some(s=>s.quotedAt?.slice(0,10).replaceAll('-','')===today);
+  const intraday = false;
   for (let i=0;i<stocks.length;i+=8) {
     await Promise.allSettled(stocks.slice(i,i+8).map(async stock=>{
       if (!/^\d{6}$/.test(stock.code)) return;
       const response = await get('https://fchart.stock.naver.com/sise.nhn?symbol='+stock.code+'&timeframe=day&count=225&requestType=0');
       const rows = [...(await response.text()).matchAll(/data="(\d{8})\|(?:\d+\|){3}(\d+)\|\d+"/g)]
-        .filter(m=>Number(m[2])>0&&(intraday?m[1]<today:m[1]<=today))
+        .filter(m=>Number(m[2])>0&&(m[1]<today))
         .sort((a,b)=>b[1].localeCompare(a[1]));
       if(intraday){
         if(stock.quotedAt?.slice(0,10).replaceAll('-','')!==today || !(stock.quote>0))return;
