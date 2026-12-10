@@ -1,23 +1,22 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>장기 추세 종목 찾기</title>
 <style>body{margin:0;background:#eef4f2;color:#18352d;font:16px system-ui}main{max-width:1060px;margin:auto;padding:28px 18px}section{background:white;border-radius:16px;padding:22px;margin:16px 0;overflow:auto}label{display:inline-grid;gap:6px;margin:6px 12px 10px 0}input,button{font:inherit;padding:8px;border:1px solid #acc5bc;border-radius:8px}button{background:#09694f;color:white;cursor:pointer}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:right;padding:8px;border-bottom:1px solid #dde9e4}th:first-child,td:first-child{text-align:left}p{line-height:1.6}small{color:#45645a}</style>
 <main><h1>장기 추세 종목 찾기</h1>
-<section><p>코스피·코스닥 시가총액 상위 각 50종목의 직전 거래일 마감 기준 결과를 불러옵니다. 평일 아침에 갱신됩니다. 조건에 맞는 종목을 200일선 상승률 순으로 최대 10개 표시합니다.</p><button id="scanButton">최신 매수 조건 종목 찾기</button><p id="scanStatus" role="status"></p><div id="scanResults"></div></section>
+<section><p>코스피·코스닥 시가총액 상위 각 50종목의 직전 거래일 마감 기준 결과를 불러옵니다. 평일 아침에 갱신됩니다. 조건에 맞는 종목을 200일선 상승률 순으로 최대 10개 표시합니다.</p><button id="scanButton" type="button">최신 매수 조건 종목 찾기</button><p id="scanStatus" role="status">버튼을 누르면 직전 거래일 결과를 표시합니다.</p><div id="scanResults"></div></section>
 </main><script>
 const byId=id=>document.getElementById(id);
 const date=s=>s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6);
 byId('scanButton').onclick=async()=>{
- if(location.protocol==='file:'){location.href='http://127.0.0.1:9234/#scan';return;}
  const button=byId('scanButton'), status=byId('scanStatus'), output=byId('scanResults');
  button.disabled=true;
  status.textContent='마감 기준 결과 불러오는 중…';
  output.replaceChildren();
  try{
-  const response=await fetch('./scan.json',{cache:'no-store'}), data=await response.json();
+  const response=await fetch(new URL('scan.json?v='+Date.now(),location.href.split('#')[0]),{cache:'no-store',signal:AbortSignal.timeout(12000)}), data=await response.json();
   if(!response.ok)throw Error(data.error);
   const intraday=data.mode==='intraday';
   const checkedAt=new Date(data.checkedAt).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false});
   status.textContent=date(data.day)+' '+(intraday?'장중 잠정':'마감 일봉')+' · '+checkedAt+' 조회 (한국시간) · '+data.verified+'/'+data.total+'종목 확인 · '+Math.min(data.matches.length,10)+'종목 충족';
-  if(!data.matches.length)return;
+  if(!data.matches.length){status.textContent+=' · 조건에 맞는 종목이 없습니다.';return;}
   const table=document.createElement('table');
   table.innerHTML='<thead><tr><th>종목</th><th>시장</th><th>종가</th><th>등락률</th><th>등락액(원)</th><th>50일선</th><th>150일선</th><th>200일선</th><th>200일선 변화</th></tr></thead>';
   const body=table.createTBody();
@@ -35,6 +34,4 @@ byId('scanButton').onclick=async()=>{
  }catch(error){status.textContent='조회 실패 · '+error.message;}
  finally{button.disabled=false;}
 };
-if(location.hash==='#scan'&&location.protocol==='http:')byId('scanButton').click();
-run();
 </script></html>
